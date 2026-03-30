@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Mario Quiz!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --mario-red: #e52521;
+      --mario-blue: #049cd8;
+      --mario-yellow: #fbd000;
+      --mario-green: #43b047;
+      --mario-brown: #a0522d;
+      --mario-dark: #1a1a2e;
+      --mario-orange: #f5820d;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(180deg, #6ec6ff 0%, #049cd8 60%, #43b047 60%, #2d8a31 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .pixel-title {
+      font-family: 'Press Start 2P', cursive;
+    }
+
+    /* Floating clouds */
+    .cloud {
+      position: fixed;
+      background: white;
+      border-radius: 50px;
+      opacity: 0.9;
+      z-index: 0;
+      animation: floatCloud linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+    .cloud1 { width: 120px; height: 40px; top: 8%; left: -150px; animation-duration: 25s; }
+    .cloud1::before { width: 50px; height: 50px; top: -25px; left: 20px; }
+    .cloud1::after { width: 70px; height: 60px; top: -30px; left: 45px; }
+    .cloud2 { width: 90px; height: 30px; top: 18%; left: -120px; animation-duration: 35s; animation-delay: 5s; }
+    .cloud2::before { width: 40px; height: 40px; top: -20px; left: 15px; }
+    .cloud2::after { width: 55px; height: 45px; top: -22px; left: 35px; }
+    .cloud3 { width: 100px; height: 35px; top: 30%; left: -130px; animation-duration: 30s; animation-delay: 12s; }
+    .cloud3::before { width: 45px; height: 45px; top: -22px; left: 18px; }
+    .cloud3::after { width: 60px; height: 50px; top: -25px; left: 40px; }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 200px)); }
+    }
+
+    /* Floating coins */
+    .coin {
+      position: fixed;
+      width: 24px;
+      height: 28px;
+      background: var(--mario-yellow);
+      border-radius: 50%;
+      border: 3px solid #c9a000;
+      z-index: 0;
+      animation: coinFloat 3s ease-in-out infinite;
+    }
+    .coin::after {
+      content: '¢';
+      position: absolute;
+      font-weight: 900;
+      color: #c9a000;
+      font-size: 14px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .coin1 { top: 12%; right: 10%; animation-delay: 0s; }
+    .coin2 { top: 25%; left: 8%; animation-delay: 0.5s; }
+    .coin3 { top: 5%; right: 30%; animation-delay: 1s; }
+
+    @keyframes coinFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    /* Ground blocks */
+    .ground {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--mario-brown) 0px,
+        var(--mario-brown) 58px,
+        #8b4513 58px,
+        #8b4513 60px
+      );
+      z-index: 0;
+      border-top: 4px solid #6b3410;
+    }
+    .ground::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 28px,
+        #8b4513 28px,
+        #8b4513 30px
+      );
+    }
+
+    /* App container */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 30px 20px 100px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Screen (card) */
+    .screen {
+      display: none;
+      width: 100%;
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .screen.active { display: block; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.8) translateY(30px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 40px 32px;
+      box-shadow:
+        0 8px 0 rgba(0,0,0,0.15),
+        0 12px 40px rgba(0,0,0,0.2);
+      border: 4px solid var(--mario-dark);
+      text-align: center;
+    }
+
+    /* Start screen */
+    .start-title {
+      font-size: 28px;
+      color: var(--mario-red);
+      text-shadow: 3px 3px 0 #a01a18;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+    .start-subtitle {
+      font-size: 18px;
+      color: var(--mario-dark);
+      margin-bottom: 30px;
+      font-weight: 800;
+    }
+    .start-mario {
+      font-size: 80px;
+      margin-bottom: 20px;
+      animation: bounce 1s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-20px); }
+    }
+
+    .difficulty-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: #666;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .difficulty-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+    .diff-btn {
+      padding: 10px 20px;
+      border: 3px solid var(--mario-dark);
+      border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f0f0f0;
+      color: var(--mario-dark);
+    }
+    .diff-btn:hover { transform: scale(1.05); }
+    .diff-btn.selected {
+      background: var(--mario-blue);
+      color: white;
+      border-color: var(--mario-blue);
+      transform: scale(1.08);
+    }
+
+    .start-btn {
+      display: inline-block;
+      padding: 16px 50px;
+      background: var(--mario-red);
+      color: white;
+      border: 4px solid #a01a18;
+      border-radius: 18px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 6px 0 #a01a18;
+      text-transform: uppercase;
+    }
+    .start-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 9px 0 #a01a18;
+    }
+    .start-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #a01a18;
+    }
+
+    /* HUD bar */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hud-item {
+      background: var(--mario-dark);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-item .emoji { font-size: 18px; }
+
+    /* Progress pipe */
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background: #2d5a1e;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      border: 3px solid var(--mario-dark);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--mario-green), #7ddc7f);
+      border-radius: 8px;
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      right: 4px;
+      height: 5px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 4px;
+    }
+
+    /* Question card */
+    .question-category {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    .cat-games { background: #ffe0e0; color: var(--mario-red); }
+    .cat-movies { background: #e0f0ff; color: var(--mario-blue); }
+    .cat-characters { background: #e8ffe0; color: var(--mario-green); }
+    .cat-trivia { background: #fff5d0; color: #b8860b; }
+
+    .question-text {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--mario-dark);
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+
+    .answers {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .answer-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: #f8f8ff;
+      border: 3px solid #ddd;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--mario-dark);
+      text-align: left;
+    }
+    .answer-btn:hover {
+      border-color: var(--mario-blue);
+      background: #eef6ff;
+      transform: translateX(6px);
+    }
+    .answer-btn .letter {
+      min-width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      background: var(--mario-blue);
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .answer-btn.correct {
+      border-color: var(--mario-green);
+      background: #e0ffe5;
+      animation: correctPulse 0.5s;
+    }
+    .answer-btn.correct .letter { background: var(--mario-green); }
+
+    .answer-btn.wrong {
+      border-color: var(--mario-red);
+      background: #ffe5e5;
+      animation: shake 0.5s;
+    }
+    .answer-btn.wrong .letter { background: var(--mario-red); }
+
+    .answer-btn.disabled {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+    .answer-btn.disabled.correct { opacity: 1; }
+
+    @keyframes correctPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* Feedback toast */
+    .feedback {
+      margin-top: 20px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 16px;
+      display: none;
+      animation: slideUp 0.3s ease;
+    }
+    .feedback.show { display: block; }
+    .feedback.correct-fb { background: #e0ffe5; color: #1a7a2e; border: 2px solid var(--mario-green); }
+    .feedback.wrong-fb { background: #ffe5e5; color: #a01a18; border: 2px solid var(--mario-red); }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .next-btn {
+      margin-top: 18px;
+      padding: 14px 36px;
+      background: var(--mario-yellow);
+      color: var(--mario-dark);
+      border: 3px solid #c9a000;
+      border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 0 #c9a000;
+      display: none;
+    }
+    .next-btn.show { display: inline-block; }
+    .next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #c9a000; }
+    .next-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c9a000; }
+
+    /* Result screen */
+    .result-emoji { font-size: 80px; margin-bottom: 16px; }
+    .result-title {
+      font-size: 24px;
+      color: var(--mario-red);
+      margin-bottom: 8px;
+    }
+    .result-score {
+      font-size: 60px;
+      font-weight: 900;
+      color: var(--mario-dark);
+      margin: 16px 0;
+    }
+    .result-score span { color: var(--mario-blue); }
+    .result-msg {
+      font-size: 18px;
+      color: #555;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .result-detail {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 30px;
+    }
+
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .star {
+      font-size: 40px;
+      transition: all 0.3s;
+    }
+    .star.filled { animation: starPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .star.empty { filter: grayscale(1); opacity: 0.3; }
+
+    @keyframes starPop {
+      0% { transform: scale(0); }
+      100% { transform: scale(1); }
+    }
+
+    .result-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .play-again-btn {
+      padding: 14px 36px;
+      background: var(--mario-green);
+      color: white;
+      border: 3px solid #2d8a31;
+      border-radius: 14px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 0 #2d8a31;
+    }
+    .play-again-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #2d8a31; }
+
+    /* Coin collect animation */
+    .coin-collect {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-size: 30px;
+      animation: coinUp 0.8s ease forwards;
+    }
+    @keyframes coinUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-80px) scale(1.5); }
+    }
+
+    /* Score popup */
+    .score-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 20px;
+      color: var(--mario-yellow);
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+      animation: scoreUp 1s ease forwards;
+    }
+    @keyframes scoreUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-60px); }
+    }
+
+    /* Power-up indicator */
+    .streak-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      min-height: 30px;
+    }
+    .streak-icon {
+      font-size: 22px;
+      animation: bounce 0.6s ease-in-out infinite;
+    }
+    .streak-text {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      color: var(--mario-orange);
+    }
+
+    /* Confetti */
+    .confetti-piece {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { opacity: 1; transform: translateY(-20px) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+    }
+
+    /* Timer bar */
+    .timer-bar {
+      width: 100%;
+      height: 8px;
+      background: #eee;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      background: var(--mario-green);
+      border-radius: 4px;
+      transition: width 0.1s linear, background 0.3s;
+    }
+    .timer-fill.warning { background: var(--mario-orange); }
+    .timer-fill.danger { background: var(--mario-red); }
+
+    .credit {
+      margin-top: 24px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #999;
+      letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 500px) {
+      .card { padding: 28px 20px; }
+      .start-title { font-size: 20px; }
+      .question-text { font-size: 18px; }
+      .hud { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+  <div class="cloud cloud3"></div>
+  <div class="coin coin1"></div>
+  <div class="coin coin2"></div>
+  <div class="coin coin3"></div>
+  <div class="ground"></div>
+
+  <div class="app">
+
+    <!-- START SCREEN -->
+    <div class="screen active" id="startScreen">
+      <div class="card">
+        <div class="start-mario">🍄</div>
+        <div class="start-title pixel-title">Super Mario<br/>Quiz Time!</div>
+        <p class="start-subtitle">How much do you know about the Mushroom Kingdom?</p>
+
+        <div class="difficulty-label">Choose your difficulty</div>
+        <div class="difficulty-buttons">
+          <button class="diff-btn" data-diff="easy" onclick="selectDifficulty('easy')">🟢 Easy</button>
+          <button class="diff-btn selected" data-diff="medium" onclick="selectDifficulty('medium')">🟡 Medium</button>
+          <button class="diff-btn" data-diff="hard" onclick="selectDifficulty('hard')">🔴 Hard</button>
+        </div>
+
+        <button class="start-btn" onclick="startGame()">Let's-a Go!</button>
+        <p class="credit">Made by Nuno Taxeiro</p>
+      </div>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div class="screen" id="quizScreen">
+      <div class="hud">
+        <div class="hud-item"><span class="emoji">⭐</span> <span id="hudScore">0</span></div>
+        <div class="hud-item"><span class="emoji">❓</span> <span id="hudProgress">1 / 10</span></div>
+        <div class="hud-item"><span class="emoji">🔥</span> <span id="hudStreak">0</span></div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="timer-bar">
+        <div class="timer-fill" id="timerFill" style="width: 100%"></div>
+      </div>
+      <div class="streak-bar" id="streakBar"></div>
+      <div class="card">
+        <div class="question-category" id="qCategory">Games</div>
+        <div class="question-text" id="qText">Loading...</div>
+        <div class="answers" id="answersContainer"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question ➡️</button>
+      </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div class="screen" id="resultScreen">
+      <div class="card">
+        <div class="result-emoji" id="resultEmoji">🏆</div>
+        <div class="result-title pixel-title" id="resultTitle">Amazing!</div>
+        <div class="result-score"><span id="finalScore">0</span> / <span id="totalQuestions">10</span></div>
+        <div class="stars" id="starsContainer"></div>
+        <div class="result-msg" id="resultMsg">You're a true Mario fan!</div>
+        <div class="result-detail" id="resultDetail"></div>
+        <div class="result-btns">
+          <button class="play-again-btn" onclick="resetGame()">Play Again!</button>
+        </div>
+        <p class="credit">Made by Nuno Taxeiro</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+const QUESTIONS = {
+  easy: [
+    { q: "What is the name of Mario's brother?", a: ["Luigi","Wario","Toad","Yoshi"], correct: 0, cat: "characters" },
+    { q: "What color is Mario's hat?", a: ["Blue","Red","Green","Yellow"], correct: 1, cat: "characters" },
+    { q: "What is the name of the princess Mario always saves?", a: ["Daisy","Rosalina","Peach","Toadette"], correct: 2, cat: "characters" },
+    { q: "What does Mario collect for extra lives?", a: ["Stars","Mushrooms","Green Mushrooms","Coins"], correct: 2, cat: "games" },
+    { q: "What is the name of Mario's dinosaur friend?", a: ["Birdo","Yoshi","Spike","Rex"], correct: 1, cat: "characters" },
+    { q: "Who is the main villain in most Mario games?", a: ["Wario","Waluigi","Bowser","King Boo"], correct: 2, cat: "characters" },
+    { q: "In the 2023 Super Mario Bros. Movie, who voices Mario?", a: ["Jack Black","Chris Pratt","Charlie Day","Keegan-Michael Key"], correct: 1, cat: "movies" },
+    { q: "What type of vehicle do you drive in Mario Kart?", a: ["A truck","A go-kart","A plane","A bus"], correct: 1, cat: "games" },
+    { q: "What kingdom does Princess Peach rule?", a: ["Flower Kingdom","Mushroom Kingdom","Star Kingdom","Cloud Kingdom"], correct: 1, cat: "characters" },
+    { q: "What does the Super Star power-up do?", a: ["Makes Mario fly","Makes Mario invisible","Makes Mario invincible","Makes Mario tiny"], correct: 2, cat: "games" },
+    { q: "What color is Luigi's hat?", a: ["Red","Blue","Green","Purple"], correct: 2, cat: "characters" },
+    { q: "What is the name of the ghost enemies in Mario?", a: ["Boos","Ghoulies","Phantoms","Spooks"], correct: 0, cat: "games" },
+    { q: "In the Mario movie, who voices Bowser?", a: ["Chris Pratt","Seth Rogen","Jack Black","Keanu Reeves"], correct: 2, cat: "movies" },
+    { q: "What world is the first level of Super Mario Bros.?", a: ["World 1-1","World A-1","Level 1","Stage 1"], correct: 0, cat: "games" },
+    { q: "What does Mario do for a living?", a: ["Chef","Doctor","Plumber","Carpenter"], correct: 2, cat: "characters" },
+  ],
+  medium: [
+    { q: "In Super Mario Odyssey, what is Mario's hat called?", a: ["Tiara","Cappy","Hatty","Bonney"], correct: 1, cat: "games" },
+    { q: "Which game introduced Rosalina as a character?", a: ["Mario Party 8","Super Mario Galaxy","Mario Kart Wii","Super Mario 3D World"], correct: 1, cat: "games" },
+    { q: "What year was the original Super Mario Bros. released?", a: ["1983","1985","1987","1990"], correct: 1, cat: "trivia" },
+    { q: "In the Mario movie (2023), what song does Bowser play on the piano?", a: ["My Fire","Peaches","Bowser's Ballad","Mushroom Love"], correct: 1, cat: "movies" },
+    { q: "What is Bowser Jr.'s bandana decorated with?", a: ["Stars","A mouth with fangs","Bowser's face","Flames"], correct: 1, cat: "characters" },
+    { q: "Which power-up turns Mario into a cat?", a: ["Cat Mushroom","Super Bell","Cat Flower","Meow Star"], correct: 1, cat: "games" },
+    { q: "In Mario Kart 8, what is the blue shell officially called?", a: ["Blue Shell","Spiny Shell","Homing Shell","Thunder Shell"], correct: 1, cat: "games" },
+    { q: "What is the name of Bowser's castle world?", a: ["Dark Land","Lava Land","Bowser's Keep","World 8"], correct: 0, cat: "games" },
+    { q: "Who is the final boss in Super Mario Galaxy 2?", a: ["Bowser","Bowser Jr.","King Boo","Giant Bowser"], correct: 0, cat: "games" },
+    { q: "What console was Super Mario 64 released on?", a: ["SNES","Game Boy","Nintendo 64","GameCube"], correct: 2, cat: "trivia" },
+    { q: "In Super Mario Bros. 3, what can Mario become with the Tanooki Suit?", a: ["A bird","A raccoon/tanuki","A frog","A bee"], correct: 1, cat: "games" },
+    { q: "What is Toad's role in the Mushroom Kingdom?", a: ["Guard","Chef","Peach's attendant","Gardener"], correct: 2, cat: "characters" },
+    { q: "In the 2023 movie, where do Mario and Luigi originally live?", a: ["New York","Brooklyn","Tokyo","Los Angeles"], correct: 1, cat: "movies" },
+    { q: "Which Mario game features the Isle Delfino setting?", a: ["Mario Sunshine","Mario Galaxy","Mario Odyssey","Mario Party"], correct: 0, cat: "games" },
+    { q: "What is Princess Daisy's kingdom called?", a: ["Mushroom Kingdom","Flower Kingdom","Sarasaland","Daisy Gardens"], correct: 2, cat: "characters" },
+  ],
+  hard: [
+    { q: "What was Mario's original name in Donkey Kong (1981)?", a: ["Mario","Mr. Video","Jumpman","Player One"], correct: 2, cat: "trivia" },
+    { q: "In Super Mario RPG, who is the main antagonist?", a: ["Bowser","Smithy","Geno","Mallow"], correct: 1, cat: "games" },
+    { q: "Which composer created the iconic Super Mario Bros. theme?", a: ["Nobuo Uematsu","Koji Kondo","Shigeru Miyamoto","Hirokazu Tanaka"], correct: 1, cat: "trivia" },
+    { q: "What is the name of the villain in Super Mario Land 2?", a: ["Waluigi","Wario","Tatanga","Foreman Spike"], correct: 1, cat: "games" },
+    { q: "How many Power Moons are needed to reach the Darker Side in Odyssey?", a: ["250","500","750","999"], correct: 1, cat: "games" },
+    { q: "In the original Donkey Kong, how many stages are there?", a: ["3","4","5","6"], correct: 1, cat: "trivia" },
+    { q: "What is the name of the star spirit leader in Paper Mario?", a: ["Eldstar","Starlow","Twink","Klevar"], correct: 0, cat: "games" },
+    { q: "Who directed the 2023 Super Mario Bros. Movie?", a: ["Shigeru Miyamoto","Illumination Studios","Aaron Horvath & Michael Jelenic","Chris Meledandri"], correct: 2, cat: "movies" },
+    { q: "In Super Mario Galaxy, what are the collectible stars called?", a: ["Shine Sprites","Power Stars","Grand Stars","Star Bits"], correct: 1, cat: "games" },
+    { q: "What is the maximum number of lives you can have in New Super Mario Bros.?", a: ["99","999","1110","Unlimited"], correct: 0, cat: "games" },
+    { q: "What real person was Mario named after?", a: ["Mario Puzo","Mario Lemieux","Mario Segale","Mario Andretti"], correct: 2, cat: "trivia" },
+    { q: "Which game first featured Luigi as a playable character with unique abilities?", a: ["Super Mario Bros. 2","Super Mario Galaxy","Luigi's Mansion","Super Mario Bros."], correct: 0, cat: "trivia" },
+    { q: "What is the name of Bowser's airship fleet?", a: ["Koopa Armada","Doom Ships","Airship Platoon","Koopa Troop Fleet"], correct: 0, cat: "games" },
+    { q: "In the 1993 live-action Mario movie, who played Mario?", a: ["Bob Hoskins","Dennis Hopper","John Leguizamo","Danny DeVito"], correct: 0, cat: "movies" },
+    { q: "What year did the first Mario Kart game release?", a: ["1990","1992","1994","1996"], correct: 1, cat: "trivia" },
+  ]
+};
+
+const CATEGORY_CLASSES = {
+  games: "cat-games",
+  movies: "cat-movies",
+  characters: "cat-characters",
+  trivia: "cat-trivia"
+};
+const CATEGORY_LABELS = {
+  games: "🎮 Games",
+  movies: "🎬 Movies",
+  characters: "🧑 Characters",
+  trivia: "📚 Trivia"
+};
+const LETTERS = ["A","B","C","D"];
+const QUESTIONS_PER_GAME = 10;
+const TIME_PER_QUESTION = { easy: 20, medium: 15, hard: 12 };
+const STREAK_MESSAGES = [
+  { min: 3, emoji: "🔥", text: "ON FIRE!" },
+  { min: 5, emoji: "⭐", text: "SUPER STAR!" },
+  { min: 7, emoji: "🍄", text: "MEGA MUSHROOM!" },
+  { min: 10, emoji: "🌟", text: "INVINCIBLE!" },
+];
+
+let difficulty = "medium";
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let answered = false;
+let timer = null;
+let timeLeft = 0;
+
+function selectDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.diff === d);
+  });
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  const pool = QUESTIONS[difficulty];
+  questions = shuffle(pool).slice(0, QUESTIONS_PER_GAME);
+  currentQ = 0;
+  score = 0;
+  streak = 0;
+  bestStreak = 0;
+  showScreen('quizScreen');
+  renderQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentQ];
+
+  document.getElementById('hudScore').textContent = score;
+  document.getElementById('hudProgress').textContent = `${currentQ + 1} / ${questions.length}`;
+  document.getElementById('hudStreak').textContent = streak;
+  document.getElementById('progressFill').style.width = `${(currentQ / questions.length) * 100}%`;
+
+  const catEl = document.getElementById('qCategory');
+  catEl.className = 'question-category ' + (CATEGORY_CLASSES[q.cat] || 'cat-trivia');
+  catEl.textContent = CATEGORY_LABELS[q.cat] || q.cat;
+
+  document.getElementById('qText').textContent = q.q;
+
+  const container = document.getElementById('answersContainer');
+  container.innerHTML = '';
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${ans}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('nextBtn').classList.remove('show');
+  updateStreakBar();
+  startTimer();
+}
+
+function startTimer() {
+  const maxTime = TIME_PER_QUESTION[difficulty];
+  timeLeft = maxTime;
+  const fill = document.getElementById('timerFill');
+  fill.style.width = '100%';
+  fill.className = 'timer-fill';
+
+  clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft -= 0.1;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      clearInterval(timer);
+      if (!answered) timeUp();
+    }
+    const pct = (timeLeft / maxTime) * 100;
+    fill.style.width = pct + '%';
+    if (pct < 25) fill.className = 'timer-fill danger';
+    else if (pct < 50) fill.className = 'timer-fill warning';
+    else fill.className = 'timer-fill';
+  }, 100);
+}
+
+function timeUp() {
+  answered = true;
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.answer-btn');
+  btns.forEach((b, i) => {
+    b.classList.add('disabled');
+    if (i === q.correct) b.classList.add('correct');
+  });
+  streak = 0;
+  showFeedback(false, "⏰ Time's up! The answer was: " + q.a[q.correct]);
+  document.getElementById('nextBtn').classList.add('show');
+  document.getElementById('hudStreak').textContent = streak;
+  updateStreakBar();
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.answer-btn');
+  const isCorrect = idx === q.correct;
+
+  btns.forEach((b, i) => {
+    b.classList.add('disabled');
+    if (i === q.correct) b.classList.add('correct');
+    if (i === idx && !isCorrect) b.classList.add('wrong');
+  });
+
+  if (isCorrect) {
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    const bonus = streak >= 3 ? Math.min(streak, 5) : 0;
+    const timeBonus = Math.ceil(timeLeft);
+    const points = 10 + bonus + timeBonus;
+    score += points;
+    spawnCoinAnimation();
+    spawnScorePopup(`+${points}`);
+    showFeedback(true, getCorrectMessage());
+  } else {
+    streak = 0;
+    showFeedback(false, `Oops! The correct answer was: ${q.a[q.correct]}`);
+  }
+
+  document.getElementById('hudScore').textContent = score;
+  document.getElementById('hudStreak').textContent = streak;
+  document.getElementById('nextBtn').classList.add('show');
+  updateStreakBar();
+}
+
+function getCorrectMessage() {
+  const msgs = [
+    "Wahoo! That's right! 🎉",
+    "Mamma mia, you got it! ⭐",
+    "Let's-a go! Correct! 🍄",
+    "Super! You nailed it! 💪",
+    "Yahoo! Perfect answer! 🌟",
+    "Here we go! That's correct! 🎮",
+    "Power up! Right answer! ⚡",
+  ];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+function showFeedback(correct, msg) {
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback show ${correct ? 'correct-fb' : 'wrong-fb'}`;
+  fb.textContent = msg;
+  fb.style.display = 'block';
+}
+
+function updateStreakBar() {
+  const bar = document.getElementById('streakBar');
+  const msg = STREAK_MESSAGES.slice().reverse().find(s => streak >= s.min);
+  if (msg) {
+    bar.innerHTML = `<span class="streak-icon">${msg.emoji}</span><span class="streak-text">${msg.text}</span><span class="streak-icon">${msg.emoji}</span>`;
+  } else {
+    bar.innerHTML = '';
+  }
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResults();
+  } else {
+    const card = document.querySelector('#quizScreen .card');
+    card.style.animation = 'none';
+    card.offsetHeight;
+    card.style.animation = 'popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  showScreen('resultScreen');
+  const total = questions.length;
+  const pct = score / (total * 25);
+  const starCount = pct >= 0.9 ? 5 : pct >= 0.7 ? 4 : pct >= 0.5 ? 3 : pct >= 0.3 ? 2 : 1;
+
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('totalQuestions').textContent = total * 25;
+
+  const starsEl = document.getElementById('starsContainer');
+  starsEl.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('span');
+    s.className = `star ${i < starCount ? 'filled' : 'empty'}`;
+    s.textContent = '⭐';
+    s.style.animationDelay = `${i * 0.15}s`;
+    starsEl.appendChild(s);
+  }
+
+  const data = getResultData(starCount);
+  document.getElementById('resultEmoji').textContent = data.emoji;
+  document.getElementById('resultTitle').textContent = data.title;
+  document.getElementById('resultMsg').textContent = data.msg;
+  document.getElementById('resultDetail').textContent = `Best streak: ${bestStreak} 🔥 | Difficulty: ${difficulty}`;
+
+  if (starCount >= 4) spawnConfetti();
+}
+
+function getResultData(stars) {
+  if (stars >= 5) return { emoji: "🏆", title: "SUPERSTAR!", msg: "You're the ultimate Mario champion!" };
+  if (stars >= 4) return { emoji: "🌟", title: "Amazing!", msg: "You really know your Mario stuff!" };
+  if (stars >= 3) return { emoji: "🍄", title: "Nice Job!", msg: "You're a solid Mario fan!" };
+  if (stars >= 2) return { emoji: "🐢", title: "Not Bad!", msg: "Keep playing Mario games to learn more!" };
+  return { emoji: "❓", title: "Keep Trying!", msg: "Time to play more Mario games and watch the movie!" };
+}
+
+function resetGame() {
+  showScreen('startScreen');
+}
+
+function spawnCoinAnimation() {
+  const el = document.createElement('div');
+  el.className = 'coin-collect';
+  el.textContent = '🪙';
+  el.style.left = (window.innerWidth / 2 - 15) + 'px';
+  el.style.top = (window.innerHeight / 2) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function spawnScorePopup(text) {
+  const el = document.createElement('div');
+  el.className = 'score-popup';
+  el.textContent = text;
+  el.style.left = (window.innerWidth / 2 - 30) + 'px';
+  el.style.top = (window.innerHeight / 2 - 40) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function spawnConfetti() {
+  const colors = ['#e52521','#049cd8','#fbd000','#43b047','#f5820d','#ff69b4'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.top = '-10px';
+    el.style.width = (Math.random() * 10 + 6) + 'px';
+    el.style.height = (Math.random() * 10 + 6) + 'px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    el.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    el.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+</script>
+
+</body>
+</html>
